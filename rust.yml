@@ -1,0 +1,130 @@
+# Tasks for Rust repositories. See README.md for how to use them.
+version: '3'
+
+vars:
+  WORKSPACE: --locked --workspace --all-features
+  LINTS: >-
+    -D warnings
+    -F unsafe-code
+    -W missing-debug-implementations
+    -W clippy::pedantic
+    -A clippy::missing-errors-doc
+    -A clippy::missing-panics-doc
+    -W clippy::dbg-macro
+    -W clippy::print-stderr
+    -W clippy::print-stdout
+    -W clippy::unwrap-used
+  CLIPPY: '{{.WORKSPACE}} --all-targets -- {{.LINTS}}'
+
+tasks:
+  tools:
+    desc: Install the Cargo tools these tasks use
+    cmds:
+      - cargo install --locked cargo-nextest cargo-hack cargo-llvm-cov
+
+  check:
+    desc: Run lint and the unit tests, before a push
+    cmds:
+      - task: lint
+      - task: test:unit
+
+  lint:
+    desc: Check formatting, clippy and every feature on its own
+    silent: true
+    cmds:
+      # Every check runs, so one run shows all the problems.
+      - |
+        status=0
+        cargo fmt --all --check || status=1
+        cargo clippy {{.CLIPPY}} || status=1
+
+        # Building all features together hides a feature that forgot to enable another.
+        cargo hack check --locked --workspace --each-feature || status=1
+
+        # Cargo ignores a test folder without main.rs.
+        for folder in {,crates/*/}tests/{unit,integration,e2e}; do
+          if [ -d "$folder" ] && [ ! -f "$folder/main.rs" ]; then
+            echo "error: $folder has no main.rs, its tests never run"
+            status=1
+          fi
+        done
+        exit $status
+
+  fmt:
+    desc: Apply clippy's fixes and format the code
+    cmds:
+      - cargo clippy --fix --allow-dirty --allow-staged {{.CLIPPY}}
+      - cargo fmt --all
+
+  test:
+    desc: Run every test, the unit tests first
+    cmds:
+      - task: test:unit
+      # Everything in tests/ except tests/unit, which ran above.
+      - cargo nextest run {{.WORKSPACE}} --filterset 'kind(test) and not binary(unit)' --no-tests pass
+
+  test:unit:
+    desc: Run the tests in src and tests/unit, and the doc tests
+    vars:
+      UNIT: '{{.WORKSPACE}} --lib --bins --test unit {{.CLI_ARGS}}'
+    cmds:
+      - |
+        {{if .COV_MIN -}}
+        cargo llvm-cov nextest --fail-under-lines {{.COV_MIN}} {{.UNIT}}
+        {{- else -}}
+        cargo nextest run {{.UNIT}}
+        {{- end}}
+      - cargo test {{.WORKSPACE}} --doc
+
+  test:integration:
+    desc: Run the tests in tests/integration
+    cmds:
+      - cargo nextest run {{.WORKSPACE}} --test integration {{.CLI_ARGS}}
+
+  test:e2e:
+    desc: Run the tests in tests/e2e
+    cmds:
+      - cargo nextest run {{.WORKSPACE}} --test e2e {{.CLI_ARGS}}
+
+  env:init:
+    desc: Create .env from .env.example, unless it exists
+    cmds:
+      - test -e .env || cp .env.example .env
+
+  env:check:
+    desc: Check that .env has every key of .env.example and is ignored by git
+    silent: true
+    preconditions:
+      - sh: test -f .env.example
+        msg: There is no .env.example
+      - sh: test -f .env
+        msg: There is no .env, run `task env:init`
+    cmds:
+      - |
+        status=0
+        keys() { sed -nE 's/^(export +)?([A-Za-z_][A-Za-z0-9_]*) *=.*/\2/p' "$1"; }
+        for key in $(keys .env.example); do
+          keys .env | grep -qx "$key" || { echo "error: .env has no $key"; status=1; }
+        done
+        git check-ignore -q .env || { echo "error: git does not ignore .env"; status=1; }
+        exit $status
+
+  docker:up:
+    desc: Build and start the services in compose.yml
+    cmds:
+      - docker compose up --detach --build {{.CLI_ARGS}}
+
+  docker:down:
+    desc: Stop and remove the services, but keep their volumes
+    cmds:
+      - docker compose down {{.CLI_ARGS}}
+
+  docker:logs:
+    desc: Follow the logs of the services
+    cmds:
+      - docker compose logs --follow --tail 200 {{.CLI_ARGS}}
+
+  docker:ps:
+    desc: List the services and their state
+    cmds:
+      - docker compose ps {{.CLI_ARGS}}
