@@ -48,7 +48,7 @@ calls them in a few lines and gets the same checks as the others.
        uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.1
    ```
 
-5. Add `/target` and `.task/` to `.gitignore`.
+5. Add `/target`, `.task/` and `.env` to `.gitignore`.
 
 ## Node.js setup
 

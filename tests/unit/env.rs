@@ -52,6 +52,19 @@ fn check_needs_both_files() {
 }
 
 #[test]
+fn check_reads_indented_keys() {
+    let repository = Repository::create();
+    repository.write(".gitignore", ".env\n");
+    repository.write(".env.example", "  PORT=\n\tTOKEN=\n");
+    repository.write(".env", "PORT=8000\n");
+    let output = repository.run("task env:check").expect_err("should fail");
+    assert!(output.contains(".env has no TOKEN"), "{output}");
+
+    repository.write(".env", "  PORT=8000\n  TOKEN=secret\n");
+    repository.run("task env:check").expect("should pass");
+}
+
+#[test]
 fn check_reads_exported_keys() {
     let repository = Repository::create();
     repository.write(".gitignore", ".env\n");

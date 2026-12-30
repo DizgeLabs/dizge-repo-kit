@@ -102,9 +102,10 @@ tasks:
     cmds:
       - |
         status=0
-        keys() { sed -nE 's/^(export +)?([A-Za-z_][A-Za-z0-9_]*) *=.*/\2/p' "$1"; }
+        keys() { sed -nE 's/^[[:space:]]*(export +)?([A-Za-z_][A-Za-z0-9_]*) *=.*/\2/p' "$1"; }
+        present=$(keys .env)
         for key in $(keys .env.example); do
-          keys .env | grep -qx "$key" || { echo "error: .env has no $key"; status=1; }
+          echo "$present" | grep -qx "$key" || { echo "error: .env has no $key"; status=1; }
         done
         git check-ignore -q .env || { echo "error: git does not ignore .env"; status=1; }
         exit $status
