@@ -5,6 +5,17 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   check:
     uses: ./.github/workflows/rust.yml
+
+  node:
+    uses: ./.github/workflows/node.yml
+    with:
+      working-directory: tests/node
+
+  secrets:
+    uses: ./.github/workflows/secrets.yml

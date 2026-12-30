@@ -1,0 +1,89 @@
+# Lints, builds and tests a Node.js repository that uses pnpm. See README.md for how to call it.
+name: node
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: The folder of package.json and pnpm-lock.yaml
+        type: string
+        default: .
+      node-versions:
+        description: The Node.js versions the tests run on, a JSON list; the first one also lints and builds
+        type: string
+        default: '["24", "26"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working-directory }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The version of pnpm is `packageManager` in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ inputs.working-directory }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ fromJSON(inputs.node-versions)[0] }}
+          cache: pnpm
+          cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+      - id: install
+        run: pnpm install --frozen-lockfile
+
+      # Each check runs even when one before it failed, so one run shows every problem.
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm run build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON(inputs.node-versions) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ inputs.working-directory }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+          cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test
+
+  # The one name a branch rule asks for: the names above change with the Node.js versions.
+  ok:
+    needs: [lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success" ]
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

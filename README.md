@@ -1,9 +1,15 @@
 # dizge-repo-kit
 
-Shared tasks and a CI workflow for the Rust repositories of dizge. A repository includes one file
-and gets the same commands, lint rules and test layout as the others.
+Shared CI workflows for the repositories of dizge, and shared tasks for the Rust ones. A repository
+calls them in a few lines and gets the same checks as the others.
 
-## Setup
+| Workflow | What it checks |
+|---|---|
+| `rust.yml` | Runs `task lint` and `task test` |
+| `node.yml` | Lint, types, build, and tests on each Node.js version |
+| `secrets.yml` | Passwords, tokens and keys, in every commit |
+
+## Rust setup
 
 1. Install [Task](https://taskfile.dev) 3.54 or later.
 
@@ -34,6 +40,9 @@ and gets the same commands, lint rules and test layout as the others.
      push:
        branches: [main]
 
+   permissions:
+     contents: read
+
    jobs:
      check:
        uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.1
@@ -41,7 +50,46 @@ and gets the same commands, lint rules and test layout as the others.
 
 5. Add `/target` and `.task/` to `.gitignore`.
 
+## Node.js setup
+
+Add the job to `.github/workflows/ci.yml`:
+
+```yaml
+jobs:
+  node:
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/node.yml@v0.0.1
+```
+
+The repository needs:
+
+- pnpm, with its version in `packageManager` of `package.json`, and `pnpm-lock.yaml` in git
+- The scripts `lint`, `typecheck`, `build` and `test` in `package.json`; a missing one fails the
+  check
+
+| Input | Default | What it is |
+|---|---|---|
+| `working-directory` | `.` | The folder of `package.json` |
+| `node-versions` | `'["24", "26"]'` | The versions the tests run on; the first one also lints and builds |
+
+In the branch rule of `main`, require `node / ok`. It passes when every other job passed, and its
+name does not change with the versions.
+
+## Secret scan
+
+Add this job to every repository:
+
+```yaml
+jobs:
+  secrets:
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.1
+```
+
+It also finds a secret that a later commit deleted. The log shows where it is, not its value.
+
 ## Tasks
+
+These are for Rust repositories.
+
 
 | Task | What it does |
 |---|---|
@@ -91,7 +139,8 @@ Unsafe code is forbidden, without exceptions.
 
 ## Development
 
-This repository uses its own tasks. The tests run them in a copy of `tests/workspace`.
+This repository uses its own tasks. The tests run them in a copy of `tests/workspace`, and CI runs
+`node.yml` on `tests/node`.
 
 ```bash
 task check

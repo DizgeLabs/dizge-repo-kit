@@ -1,12 +1,16 @@
 # AGENTS.md
 
-Shared tasks and a CI workflow for the Rust repositories of dizge. The other repositories include
-them by tag, so a change here reaches all of them.
+Shared CI workflows for the repositories of dizge, and shared tasks for the Rust ones. The other
+repositories call them by tag.
 
 ## Layout
 
 - `rust.yml`: the tasks
-- `.github/workflows/rust.yml`: the CI workflow; it only calls the tasks
+- `.github/workflows/rust.yml`: the CI workflow for Rust; it only calls the tasks
+- `.github/workflows/node.yml`: the CI workflow for Node.js; it calls the scripts in `package.json`
+- `.github/workflows/secrets.yml`: looks for secrets in every commit
+- `.github/workflows/ci.yml`: this repository's own CI; it runs the three workflows above
+- `tests/node/`: the small project `node.yml` is tried on
 - `tests/unit/`: runs the tasks in a copy of `tests/workspace/`
 - `src/lib.rs`: the helper for those tests
 
