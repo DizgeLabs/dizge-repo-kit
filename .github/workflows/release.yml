@@ -1,0 +1,44 @@
+# Publishes the crates whose version is new. See README.md for how to call it.
+name: release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # the tag and the GitHub release
+      id-token: write # the login to crates.io
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install stable --profile minimal
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: release-plz@0.5.1
+      # Without an entry, release-plz would publish the notes of the version before.
+      - name: Check that every version is in its changelog
+        shell: bash # stops when any command of the pipe fails, not only the last one
+        run: |
+          cargo metadata --no-deps --format-version 1 |
+            jq -r '.packages[] | select(.publish != []) | "\(.version) \(.manifest_path)"' |
+            while read -r version manifest; do
+              changelog="$(dirname "$manifest")/CHANGELOG.md"
+              grep -qF "## [$version]" "$changelog" || { echo "::error::$changelog has no entry for $version"; exit 1; }
+            done
+      - run: release-plz release
+        env:
+          GIT_TOKEN: ${{ github.token }}
