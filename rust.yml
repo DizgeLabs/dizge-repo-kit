@@ -20,7 +20,7 @@ tasks:
   tools:
     desc: Install the Cargo tools these tasks use
     cmds:
-      - cargo install --locked cargo-nextest cargo-hack cargo-llvm-cov
+      - cargo install --locked cargo-nextest cargo-hack cargo-llvm-cov cargo-audit
 
   check:
     desc: Run lint and the unit tests, before a push
@@ -29,8 +29,10 @@ tasks:
       - task: test:unit
 
   lint:
-    desc: Check formatting, clippy and every feature on its own
+    desc: Check formatting, clippy, every feature on its own and the documentation
     silent: true
+    env:
+      CARGO_BUILD_WARNINGS: deny
     cmds:
       # Every check runs, so one run shows all the problems.
       - |
@@ -41,6 +43,8 @@ tasks:
         # Building all features together hides a feature that forgot to enable another.
         cargo hack check --locked --workspace --each-feature || status=1
 
+        cargo doc {{.WORKSPACE}} --no-deps || status=1
+
         # Cargo ignores a test folder without main.rs.
         for folder in {,crates/*/}tests/{unit,integration,e2e}; do
           if [ -d "$folder" ] && [ ! -f "$folder/main.rs" ]; then
@@ -49,6 +53,11 @@ tasks:
           fi
         done
         exit $status
+
+  audit:
+    desc: Look for known vulnerabilities in the dependencies
+    cmds:
+      - cargo audit {{.CLI_ARGS}}
 
   fmt:
     desc: Apply clippy's fixes and format the code

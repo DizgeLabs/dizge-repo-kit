@@ -12,6 +12,7 @@ repositories call them by tag.
 - `.github/workflows/ci.yml`: this repository's own CI; it runs the three workflows above
 - `tests/node/`: the small project `node.yml` is tried on
 - `tests/unit/`: runs the tasks in a copy of `tests/workspace/`
+- `tests/integration/`: the same for the tasks that need the network
 - `src/lib.rs`: the helper for those tests
 
 ## Commands

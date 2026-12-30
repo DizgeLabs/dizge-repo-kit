@@ -5,7 +5,7 @@ calls them in a few lines and gets the same checks as the others.
 
 | Workflow | What it checks |
 |---|---|
-| `rust.yml` | Runs `task lint` and `task test` |
+| `rust.yml` | Runs `task lint`, `task test` and `task audit` |
 | `node.yml` | Lint, types, build, and tests on each Node.js version |
 | `secrets.yml` | Passwords, tokens and keys, in every commit |
 
@@ -20,7 +20,7 @@ calls them in a few lines and gets the same checks as the others.
 
    includes:
      kit:
-       taskfile: https://github.com/dizgelabs/dizge-repo-kit.git//rust.yml?ref=v0.0.1
+       taskfile: https://github.com/dizgelabs/dizge-repo-kit.git//rust.yml?ref=v0.0.2
        flatten: true
    ```
 
@@ -45,7 +45,7 @@ calls them in a few lines and gets the same checks as the others.
 
    jobs:
      check:
-       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.1
+       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.2
    ```
 
 5. Add `/target`, `.task/` and `.env` to `.gitignore`.
@@ -57,7 +57,7 @@ Add the job to `.github/workflows/ci.yml`:
 ```yaml
 jobs:
   node:
-    uses: dizgelabs/dizge-repo-kit/.github/workflows/node.yml@v0.0.1
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/node.yml@v0.0.2
 ```
 
 The repository needs:
@@ -81,7 +81,7 @@ Add this job to every repository:
 ```yaml
 jobs:
   secrets:
-    uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.1
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.2
 ```
 
 It also finds a secret that a later commit deleted. The log shows where it is, not its value.
@@ -94,7 +94,8 @@ These are for Rust repositories.
 | Task | What it does |
 |---|---|
 | `check` | Runs `lint` and `test:unit`, before a push |
-| `lint` | Checks formatting, clippy and every feature on its own |
+| `lint` | Checks formatting, clippy, every feature on its own and the documentation |
+| `audit` | Looks for known vulnerabilities in the dependencies |
 | `fmt` | Applies clippy's fixes and formats the code |
 | `test` | Runs every test, the unit tests first |
 | `test:unit`, `test:integration`, `test:e2e` | Run one layer |
