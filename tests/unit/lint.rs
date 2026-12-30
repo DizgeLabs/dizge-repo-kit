@@ -68,3 +68,28 @@ fn lint_refuses_a_broken_link_in_the_documentation() {
     let output = repository.run("task lint").expect_err("should fail");
     assert!(output.contains("unresolved link to `Name`"), "{output}");
 }
+
+#[test]
+fn lint_accepts_an_async_method_that_awaits_nothing() {
+    let repository = Repository::create();
+    let main = r#"trait Greet {
+    fn greet(&self) -> impl Future<Output = u32> + Send;
+}
+
+struct Silent;
+
+impl Greet for Silent {
+    async fn greet(&self) -> u32 {
+        0
+    }
+}
+
+fn main() {
+    drop(greeting::greet("Ada"));
+    drop(Silent.greet());
+}
+"#;
+    repository.write("crates/hello/src/main.rs", main);
+
+    repository.run("task lint").expect("should pass");
+}

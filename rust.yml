@@ -10,6 +10,7 @@ vars:
     -W clippy::pedantic
     -A clippy::missing-errors-doc
     -A clippy::missing-panics-doc
+    -A clippy::unused-async-trait-impl
     -W clippy::dbg-macro
     -W clippy::print-stderr
     -W clippy::print-stdout

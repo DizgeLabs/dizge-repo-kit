@@ -24,7 +24,7 @@ Before you move to a newer tag, read the [changelog](CHANGELOG.md).
 
    includes:
      kit:
-       taskfile: https://github.com/dizgelabs/dizge-repo-kit.git//rust.yml?ref=v0.0.3
+       taskfile: https://github.com/dizgelabs/dizge-repo-kit.git//rust.yml?ref=v0.0.4
        flatten: true
    ```
 
@@ -49,7 +49,7 @@ Before you move to a newer tag, read the [changelog](CHANGELOG.md).
 
    jobs:
      check:
-       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.3
+       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.4
    ```
 
 5. Add `/target`, `.task/` and `.env` to `.gitignore`.
@@ -61,7 +61,7 @@ Add the job to `.github/workflows/ci.yml`:
 ```yaml
 jobs:
   node:
-    uses: dizgelabs/dizge-repo-kit/.github/workflows/node.yml@v0.0.3
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/node.yml@v0.0.4
 ```
 
 The repository needs:
@@ -85,7 +85,7 @@ Add this job to every repository:
 ```yaml
 jobs:
   secrets:
-    uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.3
+    uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.4
 ```
 
 It also finds a secret that a later commit deleted. The log shows where it is, not its value.
@@ -117,10 +117,10 @@ does nothing.
 
    jobs:
      check:
-       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.3
+       uses: dizgelabs/dizge-repo-kit/.github/workflows/rust.yml@v0.0.4
 
      secrets:
-       uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.3
+       uses: dizgelabs/dizge-repo-kit/.github/workflows/secrets.yml@v0.0.4
 
      release:
        needs: [check, secrets]
@@ -128,7 +128,7 @@ does nothing.
          contents: write
          id-token: write
          pull-requests: read
-       uses: dizgelabs/dizge-repo-kit/.github/workflows/release.yml@v0.0.3
+       uses: dizgelabs/dizge-repo-kit/.github/workflows/release.yml@v0.0.4
    ```
 
 To release, change `version` in `Cargo.toml`, add the entry to `CHANGELOG.md` next to it, and push:

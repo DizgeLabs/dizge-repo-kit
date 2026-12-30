@@ -5,6 +5,13 @@ What changed in each version, for the repositories that use the kit. The newest 
 A version is a git tag, and a repository stays on its tag until you change it. A change that can make a
 repository fail its checks begins with **Breaking**.
 
+## [0.0.4] - 2026-12-31
+
+### Changed
+
+- `task lint` accepts an `async fn` without `.await` in the implementation of a trait. The trait asks for the
+  `async`, so there is nothing to fix.
+
 ## [0.0.3] - 2026-12-30
 
 ### Added
@@ -38,6 +45,7 @@ The first version.
 - `node.yml`, the CI workflow for Node.js: lint, types, build, and the tests on each Node.js version.
 - `secrets.yml`, the CI workflow that looks for passwords, tokens and keys in every commit.
 
+[0.0.4]: https://github.com/DizgeLabs/dizge-repo-kit/releases/tag/v0.0.4
 [0.0.3]: https://github.com/DizgeLabs/dizge-repo-kit/releases/tag/v0.0.3
 [0.0.2]: https://github.com/DizgeLabs/dizge-repo-kit/releases/tag/v0.0.2
 [0.0.1]: https://github.com/DizgeLabs/dizge-repo-kit/releases/tag/v0.0.1
