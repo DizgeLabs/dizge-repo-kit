@@ -96,3 +96,7 @@ This repository uses its own tasks. The tests run them in a copy of `tests/works
 ```bash
 task check
 ```
+
+## License
+
+[MIT](LICENSE)
